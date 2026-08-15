@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shisima — Student Template</title>
+<style>
+  /* TODO: Change these colors to make the game your own! */
+  body {
+    font-family: 'Georgia', serif;
+    background: #1a1a2e;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  h1 { color: #e0a040; }
+  #game-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  svg { background: #2a2a4e; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  #info-panel {
+    width: 260px; background: #2a2a4e; border-radius: 12px;
+    padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  #status { font-size: 1.1em; font-weight: bold; margin-bottom: 15px; text-align: center; }
+  button {
+    background: #e0a040; color: #1a1a2e; border: none; padding: 10px 20px;
+    border-radius: 8px; font-size: 1em; cursor: pointer; font-weight: bold;
+    width: 100%; margin-top: 10px;
+  }
+  #log {
+    margin-top: 15px; font-size: 0.85em; color: #88c;
+    max-height: 100px; overflow-y: auto; border-top: 1px solid #3a3a6e; padding-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Shisima</h1>
+<p>A strategy game from Kenya</p>
+
+<div id="game-container">
+  <svg width="500" height="500" viewBox="0 0 500 500" id="board">
+    <!-- TODO: Change the board colors below! -->
+    <circle cx="250" cy="250" r="35" fill="#1a3a5a" stroke="#3a5a7a" stroke-width="2" opacity="0.6"/>
+
+    <!-- Octagon edges -->
+    <line x1="250" y1="50"  x2="407" y2="93"  stroke="#555" stroke-width="2"/>
+    <line x1="407" y1="93"  x2="450" y2="250" stroke="#555" stroke-width="2"/>
+    <line x1="450" y1="250" x2="407" y2="407" stroke="#555" stroke-width="2"/>
+    <line x1="407" y1="407" x2="250" y2="450" stroke="#555" stroke-width="2"/>
+    <line x1="250" y1="450" x2="93"  y2="407" stroke="#555" stroke-width="2"/>
+    <line x1="93"  y1="407" x2="50"  y2="250" stroke="#555" stroke-width="2"/>
+    <line x1="50"  y1="250" x2="93"  y2="93"  stroke="#555" stroke-width="2"/>
+    <line x1="93"  y1="93"  x2="250" y2="50"  stroke="#555" stroke-width="2"/>
+    <!-- Lines through center -->
+    <line x1="250" y1="50"  x2="250" y2="450" stroke="#555" stroke-width="2"/>
+    <line x1="407" y1="93"  x2="93"  y2="407" stroke="#555" stroke-width="2"/>
+    <line x1="450" y1="250" x2="50"  y2="250" stroke="#555" stroke-width="2"/>
+    <line x1="407" y1="407" x2="93"  y2="93"  stroke="#555" stroke-width="2"/>
+
+    <!-- Position dots -->
+    <circle cx="250" cy="50"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="0"/>
+    <circle cx="407" cy="93"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="1"/>
+    <circle cx="450" cy="250" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="2"/>
+    <circle cx="407" cy="407" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="3"/>
+    <circle cx="250" cy="450" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="4"/>
+    <circle cx="93"  cy="407" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="5"/>
+    <circle cx="50"  cy="250" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="6"/>
+    <circle cx="93"  cy="93"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="7"/>
+    <circle cx="250" cy="250" r="22" fill="#1a3a5a" stroke="#3a6a9a" stroke-width="3" class="position-dot" data-pos="8"/>
+
+    <g id="pieces-layer"></g>
+    <g id="highlights-layer"></g>
+  </svg>
+
+  <div id="info-panel">
+    <div id="status">Your turn</div>
+    <button id="new-game-btn">New Game</button>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// SHISIMA — STUDENT TEMPLATE
+// ============================================================
+// This template has TODO comments where you need to write code.
+// Follow the instructions in each TODO to build the game!
+//
+// The complete version is in index.html (in the parent folder)
+// if you get stuck and want to see the answer.
+// ============================================================
+
+
+// --------------------------------------------------
+// STEP 1: Constants and Data Structures
+// --------------------------------------------------
+
+const EMPTY = 0;
+const PLAYER1 = 1;  // Red (human)
+const PLAYER2 = 2;  // Blue (computer)
+
+// SVG coordinates for each position (already done for you)
+const POSITION_COORDS = [
+  { x: 250, y:  50 }, { x: 407, y:  93 }, { x: 450, y: 250 },
+  { x: 407, y: 407 }, { x: 250, y: 450 }, { x:  93, y: 407 },
+  { x:  50, y: 250 }, { x:  93, y:  93 }, { x: 250, y: 250 },
+];
+
+// TODO 1: Create the initial board array.
+// It should have 9 elements (positions 0-8).
+// Red (PLAYER1) starts at positions 0, 1, 7 (top of board).
+// Blue (PLAYER2) starts at positions 3, 4, 5 (bottom of board).
+// All other positions are EMPTY.
+// Hint: Look at the board diagram in the lesson plan.
+const INITIAL_BOARD = [
+  /* pos 0 */ /* TODO: fill in */,
+  /* pos 1 */ /* TODO: fill in */,
+  /* pos 2 */ /* TODO: fill in */,
+  /* pos 3 */ /* TODO: fill in */,
+  /* pos 4 */ /* TODO: fill in */,
+  /* pos 5 */ /* TODO: fill in */,
+  /* pos 6 */ /* TODO: fill in */,
+  /* pos 7 */ /* TODO: fill in */,
+  /* pos 8 */ /* TODO: fill in */,
+];
+
+
+// --------------------------------------------------
+// STEP 2: Adjacency — Which positions connect to which?
+// --------------------------------------------------
+
+// TODO 2: Fill in the adjacency list.
+// Each position connects to its neighbors on the board.
+// Outer positions (0-7) connect to: their 2 ring neighbors + center (8).
+// Center (8) connects to ALL outer positions (0-7).
+//
+// Example: Position 0 (top) connects to positions 7, 1 (ring neighbors)
+//          and 8 (center). So ADJACENCY[0] = [7, 1, 8].
+//
+// Board layout:
+//        7 --- 0 --- 1
+//         \    |    /
+//     6 ---  8  --- 2
+//         /    |    \
+//        5 --- 4 --- 3
+
+const ADJACENCY = [
+  [7, 1, 8],                 // 0: top — already done as an example
+  /* TODO: position 1 */,
+  /* TODO: position 2 */,
+  /* TODO: position 3 */,
+  /* TODO: position 4 */,
+  /* TODO: position 5 */,
+  /* TODO: position 6 */,
+  /* TODO: position 7 */,
+  /* TODO: position 8 (center — connects to ALL outer) */,
+];
+
+
+// --------------------------------------------------
+// STEP 3: Winning Lines
+// --------------------------------------------------
+
+// TODO 3: List the 4 winning lines.
+// Each line is 3 positions, all passing through center (8).
+// Line 1: 0 (top) → 8 (center) → 4 (bottom) = [0, 8, 4]
+// Can you figure out the other 3?
+const WINNING_LINES = [
+  [0, 8, 4],   // vertical — done as an example
+  /* TODO: line 2 */,
+  /* TODO: line 3 */,
+  /* TODO: line 4 */,
+];
+
+
+// --------------------------------------------------
+// STEP 4: Game Rule Functions
+// --------------------------------------------------
+
+// TODO 4: Write getValidMoves(board, player)
+// This function finds all valid moves for a player.
+// A valid move is: move your piece to an ADJACENT EMPTY position.
+//
+// Steps:
+//   1. Create an empty array called "moves"
+//   2. Loop through positions 0-8
+//   3. If the position has the current player's piece...
+//   4. Check each adjacent position (use ADJACENCY[pos])
+//   5. If the adjacent position is EMPTY, add [pos, neighbor] to moves
+//   6. Return moves
+function getValidMoves(board, player) {
+  const moves = [];
+  // TODO: Write the code here!
+
+  return moves;
+}
+
+
+// TODO 5: Write checkWinner(board)
+// Check if any of the WINNING_LINES has all 3 positions
+// with the same player's piece.
+//
+// Steps:
+//   1. Loop through WINNING_LINES
+//   2. For each line [a, b, c]:
+//      - Check if board[a] is not EMPTY
+//      - Check if board[a] === board[b]
+//      - Check if board[b] === board[c]
+//      - If all true, return board[a] (the winning player)
+//   3. If no winner found, return 0
+function checkWinner(board) {
+  // TODO: Write the code here!
+
+  return 0;  // No winner
+}
+
+
+// TODO 6: Write makeMove(board, from, to)
+// Create a COPY of the board, apply the move, return the new board.
+//
+// Steps:
+//   1. const newBoard = board.slice()   // makes a copy
+//   2. newBoard[to] = newBoard[from]    // move piece to destination
+//   3. newBoard[from] = EMPTY           // source is now empty
+//   4. return newBoard
+function makeMove(board, from, to) {
+  // TODO: Write the code here!
+
+}
+
+
+// --------------------------------------------------
+// STEP 5: AI — Minimax (Advanced)
+// --------------------------------------------------
+// If you've completed steps 1-6, you have a working 2-player game!
+// The minimax AI is the advanced challenge.
+// You can find the full version in index.html if you need help.
+
+// TODO 7 (Advanced): Write the minimax function.
+// It should:
+//   - Check if someone won (return +100 for AI, -100 for human)
+//   - If depth is 0, return 0 (stop searching)
+//   - Get all valid moves for the current player
+//   - If maximizing (AI's turn): return the HIGHEST score
+//   - If minimizing (human's turn): return the LOWEST score
+function minimax(board, depth, isMaximizing) {
+  // TODO: Write the code here! (Hint: look at the full version)
+
+  return 0;
+}
+
+function getAIMove(board, depth) {
+  // TODO: Use minimax to pick the best move for the AI
+  // Hint: try each move, score it with minimax, pick the highest score
+
+  return null;
+}
+
+
+// --------------------------------------------------
+// STEP 6: Game Loop (Already done for you!)
+// --------------------------------------------------
+// The code below connects your game logic to the visual board.
+// You don't need to change it, but you can read through it.
+// Once you've filled in all the TODOs above, the game will work!
+
+let currentBoard = null;
+let currentPlayer = PLAYER1;
+let selectedPosition = null;
+let gameActive = true;
+let moveHistory = [];
+
+function newGame() {
+  currentBoard = INITIAL_BOARD.slice();
+  currentPlayer = PLAYER1;
+  selectedPosition = null;
+  gameActive = true;
+  moveHistory = [currentBoard.join('')];
+  clearHighlights();
+  renderPieces();
+  updateStatus();
+  log("New game! Click a piece to move.");
+}
+
+function renderPieces() {
+  const layer = document.getElementById('pieces-layer');
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+
+  for (let pos = 0; pos < 9; pos++) {
+    if (currentBoard[pos] !== EMPTY) {
+      const coords = POSITION_COORDS[pos];
+      // TODO (optional): Change these colors to make it your own!
+      const color = currentBoard[pos] === PLAYER1 ? '#e04040' : '#40b0e0';
+      const strokeColor = currentBoard[pos] === PLAYER1 ? '#ff6060' : '#60d0f0';
+
+      const piece = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      piece.setAttribute('cx', coords.x);
+      piece.setAttribute('cy', coords.y);
+      piece.setAttribute('r', 18);
+      piece.setAttribute('fill', color);
+      piece.setAttribute('stroke', strokeColor);
+      piece.setAttribute('stroke-width', 2);
+      piece.style.cursor = 'pointer';
+      piece.style.transition = 'all 0.3s ease';
+
+      piece.addEventListener('click', function(e) {
+        e.stopPropagation();
+        handlePositionClick(pos);
+      });
+      layer.appendChild(piece);
+    }
+  }
+
+  document.querySelectorAll('.position-dot').forEach(function(dot) {
+    dot.onclick = function() {
+      handlePositionClick(parseInt(dot.getAttribute('data-pos')));
+    };
+  });
+}
+
+function handlePositionClick(pos) {
+  if (!gameActive || currentPlayer !== PLAYER1) return;
+
+  if (selectedPosition === null) {
+    if (currentBoard[pos] === PLAYER1) {
+      selectedPosition = pos;
+      showValidMoves(pos);
+      log("Selected position " + pos);
+    }
+    return;
+  }
+
+  if (pos === selectedPosition) {
+    selectedPosition = null;
+    clearHighlights();
+    log("Deselected.");
+    return;
+  }
+
+  if (currentBoard[pos] === PLAYER1) {
+    selectedPosition = pos;
+    showValidMoves(pos);
+    return;
+  }
+
+  const validMoves = getValidMoves(currentBoard, PLAYER1);
+  const isValid = validMoves.some(function(m) {
+    return m[0] === selectedPosition && m[1] === pos;
+  });
+
+  if (isValid) {
+    currentBoard = makeMove(currentBoard, selectedPosition, pos);
+    moveHistory.push(currentBoard.join(''));
+    const from = selectedPosition;
+    selectedPosition = null;
+    clearHighlights();
+    renderPieces();
+    log("You moved: " + from + " -> " + pos);
+
+    const winner = checkWinner(currentBoard);
+    if (winner !== 0) { endGame(winner); return; }
+    if (checkThreefoldRepetition()) { endGame(0, true); return; }
+
+    currentPlayer = PLAYER2;
+    updateStatus();
+    setTimeout(makeAIMove, 500);
+  } else {
+    log("Can't move there!");
+  }
+}
+
+function showValidMoves(from) {
+  clearHighlights();
+  const layer = document.getElementById('highlights-layer');
+  const validMoves = getValidMoves(currentBoard, PLAYER1);
+
+  for (const [f, to] of validMoves) {
+    if (f === from) {
+      const coords = POSITION_COORDS[to];
+      const h = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      h.setAttribute('cx', coords.x);
+      h.setAttribute('cy', coords.y);
+      h.setAttribute('r', 26);
+      h.setAttribute('fill', 'none');
+      h.setAttribute('stroke', '#e0a040');
+      h.setAttribute('stroke-width', 3);
+      h.setAttribute('opacity', '0.7');
+      layer.appendChild(h);
+    }
+  }
+
+  const sc = POSITION_COORDS[from];
+  const sh = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  sh.setAttribute('cx', sc.x);
+  sh.setAttribute('cy', sc.y);
+  sh.setAttribute('r', 26);
+  sh.setAttribute('fill', 'none');
+  sh.setAttribute('stroke', '#e0a040');
+  sh.setAttribute('stroke-width', 3);
+  sh.setAttribute('opacity', '0.5');
+  layer.appendChild(sh);
+}
+
+function clearHighlights() {
+  const layer = document.getElementById('highlights-layer');
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+}
+
+function makeAIMove() {
+  if (!gameActive) return;
+  const move = getAIMove ? getAIMove(currentBoard, 3) : null;
+
+  if (move) {
+    const [from, to] = move;
+    currentBoard = makeMove(currentBoard, from, to);
+    moveHistory.push(currentBoard.join(''));
+    renderPieces();
+    log("Computer moved: " + from + " -> " + to);
+
+    const winner = checkWinner(currentBoard);
+    if (winner !== 0) { endGame(winner); return; }
+    if (checkThreefoldRepetition()) { endGame(0, true); return; }
+  }
+
+  currentPlayer = PLAYER1;
+  updateStatus();
+}
+
+function checkThreefoldRepetition() {
+  const current = currentBoard.join('');
+  let count = 0;
+  for (const state of moveHistory) {
+    if (state === current) count++;
+  }
+  return count >= 3;
+}
+
+function endGame(winner, isDraw) {
+  gameActive = false;
+  clearHighlights();
+  if (isDraw || winner === 0) {
+    document.getElementById('status').textContent = "Draw!";
+    log("Game ended in a draw.");
+  } else if (winner === PLAYER1) {
+    document.getElementById('status').textContent = "You win!";
+    log("You won!");
+  } else {
+    document.getElementById('status').textContent = "Computer wins!";
+    log("Computer won.");
+  }
+}
+
+function updateStatus() {
+  const status = document.getElementById('status');
+  if (currentPlayer === PLAYER1) {
+    status.textContent = "Your turn";
+  } else {
+    status.textContent = "Computer thinking...";
+  }
+}
+
+function log(msg) {
+  const logDiv = document.getElementById('log');
+  const entry = document.createElement('div');
+  entry.textContent = msg;
+  logDiv.insertBefore(entry, logDiv.firstChild);
+  while (logDiv.childNodes.length > 10) {
+    logDiv.removeChild(logDiv.lastChild);
+  }
+}
+
+document.getElementById('new-game-btn').addEventListener('click', newGame);
+
+// Start the game (only if INITIAL_BOARD is filled in)
+try {
+  newGame();
+} catch(e) {
+  document.getElementById('status').textContent = "Fill in the TODOs to start!";
+  log("Error: " + e.message);
+  log("Fill in all the TODO comments in the code to build the game.");
+}
+</script>
+</body>
+</html>

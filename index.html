@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shisima — A Strategy Game from Kenya</title>
+<style>
+  body {
+    font-family: 'Georgia', serif;
+    background: #1a1a2e;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  h1 { color: #e0a040; font-size: 2em; margin-bottom: 5px; }
+  .subtitle { color: #88c; font-size: 0.9em; margin-bottom: 20px; }
+  #game-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  #board-wrapper { position: relative; }
+  svg { background: #2a2a4e; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  #info-panel {
+    width: 280px; background: #2a2a4e; border-radius: 12px;
+    padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  #status { font-size: 1.2em; font-weight: bold; margin-bottom: 15px; text-align: center; }
+  .player-info {
+    display: flex; justify-content: space-between; margin-bottom: 10px;
+    padding: 8px; border-radius: 8px;
+  }
+  .player-info.active { background: #3a3a6e; box-shadow: 0 0 10px rgba(224,160,64,0.3); }
+  .player-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: inline-block; margin-right: 8px; vertical-align: middle;
+  }
+  button {
+    background: #e0a040; color: #1a1a2e; border: none; padding: 10px 20px;
+    border-radius: 8px; font-size: 1em; cursor: pointer; font-weight: bold;
+    width: 100%; margin-top: 10px;
+  }
+  button:hover { background: #f0b050; }
+  select {
+    width: 100%; padding: 8px; margin-top: 8px; border-radius: 8px;
+    border: 1px solid #444; background: #1a1a2e; color: #eee; font-size: 0.95em;
+  }
+  label { font-size: 0.9em; color: #88c; margin-top: 10px; display: block; }
+  #log {
+    margin-top: 15px; font-size: 0.85em; color: #88c;
+    max-height: 120px; overflow-y: auto; border-top: 1px solid #3a3a6e; padding-top: 10px;
+  }
+  .footer-note {
+    margin-top: 20px; color: #555; font-size: 0.8em;
+    text-align: center; max-width: 600px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Shisima</h1>
+<p class="subtitle">A traditional three-in-a-row strategy game from the Tiriki people of Kenya</p>
+
+<div id="game-container">
+  <div id="board-wrapper">
+    <svg width="500" height="500" viewBox="0 0 500 500" id="board">
+      <!-- Background circle representing the "well" (shisima) -->
+      <circle cx="250" cy="250" r="35" fill="#1a3a5a" stroke="#3a5a7a" stroke-width="2" opacity="0.6"/>
+
+      <!-- ===== BOARD LINES ===== -->
+      <!-- Octagon edges (outer ring) -->
+      <line x1="250" y1="50"  x2="407" y2="93"  stroke="#555" stroke-width="2"/>
+      <line x1="407" y1="93"  x2="450" y2="250" stroke="#555" stroke-width="2"/>
+      <line x1="450" y1="250" x2="407" y2="407" stroke="#555" stroke-width="2"/>
+      <line x1="407" y1="407" x2="250" y2="450" stroke="#555" stroke-width="2"/>
+      <line x1="250" y1="450" x2="93"  y2="407" stroke="#555" stroke-width="2"/>
+      <line x1="93"  y1="407" x2="50"  y2="250" stroke="#555" stroke-width="2"/>
+      <line x1="50"  y1="250" x2="93"  y2="93"  stroke="#555" stroke-width="2"/>
+      <line x1="93"  y1="93"  x2="250" y2="50"  stroke="#555" stroke-width="2"/>
+      <!-- Lines through center (4 diameters) -->
+      <line x1="250" y1="50"  x2="250" y2="450" stroke="#555" stroke-width="2"/>
+      <line x1="407" y1="93"  x2="93"  y2="407" stroke="#555" stroke-width="2"/>
+      <line x1="450" y1="250" x2="50"  y2="250" stroke="#555" stroke-width="2"/>
+      <line x1="407" y1="407" x2="93"  y2="93"  stroke="#555" stroke-width="2"/>
+
+      <!-- ===== POSITION DOTS ===== -->
+      <circle cx="250" cy="50"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="0"/>
+      <circle cx="407" cy="93"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="1"/>
+      <circle cx="450" cy="250" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="2"/>
+      <circle cx="407" cy="407" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="3"/>
+      <circle cx="250" cy="450" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="4"/>
+      <circle cx="93"  cy="407" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="5"/>
+      <circle cx="50"  cy="250" r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="6"/>
+      <circle cx="93"  cy="93"  r="22" fill="#1a2a4e" stroke="#445" stroke-width="2" class="position-dot" data-pos="7"/>
+      <circle cx="250" cy="250" r="22" fill="#1a3a5a" stroke="#3a6a9a" stroke-width="3" class="position-dot" data-pos="8"/>
+
+      <!-- Position number labels -->
+      <text x="250" y="34"  text-anchor="middle" font-size="11" fill="#446">0</text>
+      <text x="423" y="85"  text-anchor="middle" font-size="11" fill="#446">1</text>
+      <text x="466" y="254" text-anchor="middle" font-size="11" fill="#446">2</text>
+      <text x="423" y="427" text-anchor="middle" font-size="11" fill="#446">3</text>
+      <text x="250" y="472" text-anchor="middle" font-size="11" fill="#446">4</text>
+      <text x="77"  y="427" text-anchor="middle" font-size="11" fill="#446">5</text>
+      <text x="34"  y="254" text-anchor="middle" font-size="11" fill="#446">6</text>
+      <text x="77"  y="85"  text-anchor="middle" font-size="11" fill="#446">7</text>
+      <text x="250" y="238" text-anchor="middle" font-size="11" fill="#466">8</text>
+
+      <!-- Dynamic layers for pieces and highlights -->
+      <g id="pieces-layer"></g>
+      <g id="highlights-layer"></g>
+    </svg>
+  </div>
+
+  <div id="info-panel">
+    <div id="status">Your turn — click a piece to move</div>
+    <div class="player-info active" id="player-1-info">
+      <span><span class="player-dot" style="background:#e04040;"></span>You (Red)</span>
+      <span>3 pieces</span>
+    </div>
+    <div class="player-info" id="player-2-info">
+      <span><span class="player-dot" style="background:#40b0e0;"></span>Computer (Blue)</span>
+      <span>3 pieces</span>
+    </div>
+    <label for="ai-depth">AI Difficulty (search depth):</label>
+    <select id="ai-depth">
+      <option value="1">Easy (depth 1)</option>
+      <option value="2">Medium (depth 2)</option>
+      <option value="3" selected>Hard (depth 3)</option>
+      <option value="5">Master (depth 5)</option>
+    </select>
+    <button id="new-game-btn">New Game</button>
+    <div id="log"></div>
+  </div>
+</div>
+
+<p class="footer-note">
+  Shisima means "well" or "source of water" in the Tiriki language. The game pieces
+  are called <em>imbalavali</em> (water bugs). Get 3 in a row through the center to win!
+</p>
+
+<script>
+// ============================================================
+// SHISIMA — COMPLETE GAME IMPLEMENTATION
+// ============================================================
+// This file teaches you how to build a complete board game
+// with an AI opponent. We cover:
+//
+//   1. DATA STRUCTURES — how we represent the board
+//   2. ADJACENCY — which positions connect to which
+//   3. GAME RULES — valid moves, win detection
+//   4. AI OPPONENT — the minimax algorithm
+//   5. GAME LOOP — taking turns, updating the display
+//
+// Read the comments in order — each section builds on the last.
+// ============================================================
+
+
+// --------------------------------------------------
+// SECTION 1: DATA STRUCTURES
+// --------------------------------------------------
+// The most important decision in game programming is:
+// "How do I represent the game state?"
+//
+// We use a simple ARRAY of 9 elements (one per board position).
+// Each element is: 0 = empty, 1 = Player 1 (Red), 2 = Player 2 (Blue)
+//
+// Board layout (9 positions):
+//
+//        7 --- 0 --- 1
+//         \    |    /
+//          \   |   /
+//     6 ---  8  --- 2      8 = center (shisima)
+//          /   |   \
+//         /    |    \
+//        5 --- 4 --- 3
+//
+// Starting position: Red on top (0,1,7), Blue on bottom (3,4,5)
+
+const EMPTY = 0;
+const PLAYER1 = 1;  // Red (human)
+const PLAYER2 = 2;  // Blue (computer)
+
+// SVG coordinates for each position (for drawing)
+const POSITION_COORDS = [
+  { x: 250, y:  50 },  // 0: top
+  { x: 407, y:  93 },  // 1: top-right
+  { x: 450, y: 250 },  // 2: right
+  { x: 407, y: 407 },  // 3: bottom-right
+  { x: 250, y: 450 },  // 4: bottom
+  { x:  93, y: 407 },  // 5: bottom-left
+  { x:  50, y: 250 },  // 6: left
+  { x:  93, y:  93 },  // 7: top-left
+  { x: 250, y: 250 },  // 8: center (shisima)
+];
+
+// Starting board: Red at 0,1,7 (top) | Blue at 3,4,5 (bottom) | center empty
+const INITIAL_BOARD = [
+  PLAYER1, PLAYER1, EMPTY,
+  PLAYER2, PLAYER2, PLAYER2,
+  EMPTY,   PLAYER1, EMPTY
+];
+
+
+// --------------------------------------------------
+// SECTION 2: ADJACENCY — The Movement Graph
+// --------------------------------------------------
+// Each position connects to certain neighbors.
+// A piece can only move to an ADJACENT, EMPTY position.
+//
+// The center (8) connects to ALL 8 outer positions, making it
+// very powerful — but also on every winning line!
+
+const ADJACENCY = [
+  [7, 1, 8],                 // 0: top
+  [0, 2, 8],                 // 1: top-right
+  [1, 3, 8],                 // 2: right
+  [2, 4, 8],                 // 3: bottom-right
+  [3, 5, 8],                 // 4: bottom
+  [4, 6, 8],                 // 5: bottom-left
+  [5, 7, 8],                 // 6: left
+  [6, 0, 8],                 // 7: top-left
+  [0, 1, 2, 3, 4, 5, 6, 7],  // 8: center — connects to everything!
+];
+
+
+// --------------------------------------------------
+// SECTION 3: WINNING LINES
+// --------------------------------------------------
+// You win by getting 3 in a row THROUGH the center (position 8).
+// There are exactly 4 winning lines:
+
+const WINNING_LINES = [
+  [0, 8, 4],  // vertical (top to bottom)
+  [1, 8, 5],  // diagonal (top-right to bottom-left)
+  [2, 8, 6],  // horizontal (right to left)
+  [3, 8, 7],  // diagonal (bottom-right to top-left)
+];
+
+
+// --------------------------------------------------
+// SECTION 4: GAME RULES — Functions
+// --------------------------------------------------
+
+/**
+ * Find all valid moves for a player.
+ * A move = move ONE of your pieces to an ADJACENT EMPTY position.
+ * Returns an array of [from, to] pairs.
+ */
+function getValidMoves(board, player) {
+  const moves = [];
+  for (let pos = 0; pos < 9; pos++) {
+    if (board[pos] === player) {
+      for (const neighbor of ADJACENCY[pos]) {
+        if (board[neighbor] === EMPTY) {
+          moves.push([pos, neighbor]);
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+/**
+ * Check if someone has won (3 in a row through center).
+ * Returns 0 (no winner), 1 (P1 wins), or 2 (P2 wins).
+ */
+function checkWinner(board) {
+  for (const line of WINNING_LINES) {
+    const [a, b, c] = line;
+    if (board[a] !== EMPTY && board[a] === board[b] && board[b] === board[c]) {
+      return board[a];
+    }
+  }
+  return 0;
+}
+
+/**
+ * Apply a move and return a NEW board (original is unchanged).
+ * We create a copy so the AI can try moves "in its imagination"
+ * without changing the real game board.
+ */
+function makeMove(board, from, to) {
+  const newBoard = board.slice();  // Copy the array
+  newBoard[to] = newBoard[from];   // Place piece at destination
+  newBoard[from] = EMPTY;          // Source is now empty
+  return newBoard;
+}
+
+
+// --------------------------------------------------
+// SECTION 5: THE AI — Minimax Algorithm
+// --------------------------------------------------
+// Minimax looks ahead several moves and picks the best one.
+//
+// The idea: "If I move here, my opponent will probably move there,
+// and then I can move here..." It explores a tree of possibilities.
+//
+//   MAX (your turn)  — pick the move with the HIGHEST score
+//   MIN (opponent)   — pick the move with the LOWEST score (worst for you)
+//
+// We also use ALPHA-BETA PRUNING — a clever trick to skip branches
+// that can't possibly change the answer, making the AI much faster.
+//
+// Scoring: +100 = AI wins, -100 = human wins, 0 = neutral/draw
+
+function minimax(board, depth, isMaximizing, alpha, beta) {
+  // Base case: someone won, or we've searched deep enough
+  const winner = checkWinner(board);
+  if (winner === PLAYER2) return 100;
+  if (winner === PLAYER1) return -100;
+  if (depth === 0) return 0;
+
+  const player = isMaximizing ? PLAYER2 : PLAYER1;
+  const moves = getValidMoves(board, player);
+  if (moves.length === 0) return 0;
+
+  if (isMaximizing) {
+    // AI's turn — maximize the score
+    let bestScore = -Infinity;
+    for (const [from, to] of moves) {
+      const newBoard = makeMove(board, from, to);
+      const score = minimax(newBoard, depth - 1, false, alpha, beta);
+      bestScore = Math.max(bestScore, score);
+      alpha = Math.max(alpha, bestScore);
+      if (beta <= alpha) break;  // Prune — this branch can't beat our best
+    }
+    return bestScore;
+  } else {
+    // Human's turn — minimize the score (worst for AI)
+    let bestScore = Infinity;
+    for (const [from, to] of moves) {
+      const newBoard = makeMove(board, from, to);
+      const score = minimax(newBoard, depth - 1, true, alpha, beta);
+      bestScore = Math.min(bestScore, score);
+      beta = Math.min(beta, bestScore);
+      if (beta <= alpha) break;  // Prune
+    }
+    return bestScore;
+  }
+}
+
+/**
+ * AI picks its best move using minimax search.
+ */
+function getAIMove(board, depth) {
+  const moves = getValidMoves(board, PLAYER2);
+  let bestMove = null;
+  let bestScore = -Infinity;
+
+  for (const move of moves) {
+    const [from, to] = move;
+    const newBoard = makeMove(board, from, to);
+    const score = minimax(newBoard, depth - 1, false, -Infinity, Infinity);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = move;
+    }
+  }
+
+  // Fallback: if all moves are equal, pick random (more fun)
+  if (bestMove === null && moves.length > 0) {
+    bestMove = moves[Math.floor(Math.random() * moves.length)];
+  }
+  return bestMove;
+}
+
+
+// --------------------------------------------------
+// SECTION 6: GAME LOOP — UI + Interaction
+// --------------------------------------------------
+
+let currentBoard = null;
+let currentPlayer = PLAYER1;
+let selectedPosition = null;
+let gameActive = true;
+let moveHistory = [];
+
+function newGame() {
+  currentBoard = INITIAL_BOARD.slice();
+  currentPlayer = PLAYER1;
+  selectedPosition = null;
+  gameActive = true;
+  moveHistory = [currentBoard.join('')];
+  clearHighlights();
+  renderPieces();
+  updateStatus();
+  log("New game started! You are Red. Click a piece to move.");
+}
+
+function renderPieces() {
+  const layer = document.getElementById('pieces-layer');
+  // Safe clear: remove all child nodes (no innerHTML with untrusted data)
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+
+  for (let pos = 0; pos < 9; pos++) {
+    if (currentBoard[pos] !== EMPTY) {
+      const coords = POSITION_COORDS[pos];
+      const color = currentBoard[pos] === PLAYER1 ? '#e04040' : '#40b0e0';
+      const strokeColor = currentBoard[pos] === PLAYER1 ? '#ff6060' : '#60d0f0';
+
+      const piece = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      piece.setAttribute('cx', coords.x);
+      piece.setAttribute('cy', coords.y);
+      piece.setAttribute('r', 18);
+      piece.setAttribute('fill', color);
+      piece.setAttribute('stroke', strokeColor);
+      piece.setAttribute('stroke-width', 2);
+      piece.setAttribute('class', 'game-piece');
+      piece.setAttribute('data-pos', pos);
+      piece.style.cursor = 'pointer';
+      piece.style.transition = 'all 0.3s ease';
+
+      piece.addEventListener('click', function(e) {
+        e.stopPropagation();
+        handlePositionClick(pos);
+      });
+
+      layer.appendChild(piece);
+    }
+  }
+
+  // Make empty position dots clickable
+  document.querySelectorAll('.position-dot').forEach(function(dot) {
+    dot.onclick = function() {
+      handlePositionClick(parseInt(dot.getAttribute('data-pos')));
+    };
+  });
+}
+
+function handlePositionClick(pos) {
+  if (!gameActive || currentPlayer !== PLAYER1) return;
+
+  // No piece selected yet — try to select one
+  if (selectedPosition === null) {
+    if (currentBoard[pos] === PLAYER1) {
+      selectedPosition = pos;
+      showValidMoves(pos);
+      log("Selected piece at position " + pos);
+    }
+    return;
+  }
+
+  // Click same piece: deselect
+  if (pos === selectedPosition) {
+    selectedPosition = null;
+    clearHighlights();
+    log("Deselected.");
+    return;
+  }
+
+  // Click another own piece: switch selection
+  if (currentBoard[pos] === PLAYER1) {
+    selectedPosition = pos;
+    showValidMoves(pos);
+    log("Switched to position " + pos);
+    return;
+  }
+
+  // Try to move to the clicked position
+  const validMoves = getValidMoves(currentBoard, PLAYER1);
+  const isValid = validMoves.some(function(m) {
+    return m[0] === selectedPosition && m[1] === pos;
+  });
+
+  if (isValid) {
+    const from = selectedPosition;
+    const to = pos;
+    currentBoard = makeMove(currentBoard, from, to);
+    moveHistory.push(currentBoard.join(''));
+    selectedPosition = null;
+    clearHighlights();
+    renderPieces();
+    log("You moved: " + from + " -> " + to);
+
+    const winner = checkWinner(currentBoard);
+    if (winner !== 0) { endGame(winner); return; }
+    if (checkThreefoldRepetition()) { endGame(0, true); return; }
+
+    currentPlayer = PLAYER2;
+    updateStatus();
+    setTimeout(makeAIMove, 500);
+  } else {
+    log("Can't move there. Pick an adjacent empty spot.");
+  }
+}
+
+function showValidMoves(from) {
+  clearHighlights();
+  const layer = document.getElementById('highlights-layer');
+  const validMoves = getValidMoves(currentBoard, PLAYER1);
+
+  for (const [f, to] of validMoves) {
+    if (f === from) {
+      const coords = POSITION_COORDS[to];
+      const highlight = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      highlight.setAttribute('cx', coords.x);
+      highlight.setAttribute('cy', coords.y);
+      highlight.setAttribute('r', 26);
+      highlight.setAttribute('fill', 'none');
+      highlight.setAttribute('stroke', '#e0a040');
+      highlight.setAttribute('stroke-width', 3);
+      highlight.setAttribute('opacity', '0.7');
+      highlight.setAttribute('class', 'move-highlight');
+      layer.appendChild(highlight);
+    }
+  }
+
+  // Highlight selected piece
+  const selCoords = POSITION_COORDS[from];
+  const selHighlight = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  selHighlight.setAttribute('cx', selCoords.x);
+  selHighlight.setAttribute('cy', selCoords.y);
+  selHighlight.setAttribute('r', 26);
+  selHighlight.setAttribute('fill', 'none');
+  selHighlight.setAttribute('stroke', '#e0a040');
+  selHighlight.setAttribute('stroke-width', 3);
+  selHighlight.setAttribute('opacity', '0.5');
+  selHighlight.setAttribute('class', 'move-highlight');
+  layer.appendChild(selHighlight);
+}
+
+function clearHighlights() {
+  const layer = document.getElementById('highlights-layer');
+  while (layer.firstChild) layer.removeChild(layer.firstChild);
+}
+
+function makeAIMove() {
+  if (!gameActive) return;
+  const depth = parseInt(document.getElementById('ai-depth').value);
+  const move = getAIMove(currentBoard, depth);
+
+  if (move) {
+    const [from, to] = move;
+    currentBoard = makeMove(currentBoard, from, to);
+    moveHistory.push(currentBoard.join(''));
+    renderPieces();
+    log("Computer moved: " + from + " -> " + to);
+
+    const winner = checkWinner(currentBoard);
+    if (winner !== 0) { endGame(winner); return; }
+    if (checkThreefoldRepetition()) { endGame(0, true); return; }
+  }
+
+  currentPlayer = PLAYER1;
+  updateStatus();
+}
+
+function checkThreefoldRepetition() {
+  const current = currentBoard.join('');
+  let count = 0;
+  for (const state of moveHistory) {
+    if (state === current) count++;
+  }
+  return count >= 3;
+}
+
+function endGame(winner, isDraw) {
+  gameActive = false;
+  clearHighlights();
+  if (isDraw || winner === 0) {
+    document.getElementById('status').textContent = "Draw! (3-fold repetition)";
+    log("Game ended in a draw.");
+  } else if (winner === PLAYER1) {
+    document.getElementById('status').textContent = "You win! 🎉";
+    log("You won! Congratulations!");
+  } else {
+    document.getElementById('status').textContent = "Computer wins! 🤖";
+    log("Computer won. Try again!");
+  }
+  document.getElementById('player-1-info').classList.remove('active');
+  document.getElementById('player-2-info').classList.remove('active');
+}
+
+function updateStatus() {
+  const status = document.getElementById('status');
+  if (currentPlayer === PLAYER1) {
+    status.textContent = "Your turn — click a piece to move";
+    document.getElementById('player-1-info').classList.add('active');
+    document.getElementById('player-2-info').classList.remove('active');
+  } else {
+    status.textContent = "Computer is thinking...";
+    document.getElementById('player-1-info').classList.remove('active');
+    document.getElementById('player-2-info').classList.add('active');
+  }
+}
+
+function log(msg) {
+  const logDiv = document.getElementById('log');
+  const entry = document.createElement('div');
+  entry.textContent = msg;  // textContent is safe (no XSS risk)
+  logDiv.insertBefore(entry, logDiv.firstChild);
+  // Keep only last 10 entries
+  while (logDiv.childNodes.length > 10) {
+    logDiv.removeChild(logDiv.lastChild);
+  }
+}
+
+// Button handler
+document.getElementById('new-game-btn').addEventListener('click', newGame);
+
+// Start the first game
+newGame();
+</script>
+</body>
+</html>
